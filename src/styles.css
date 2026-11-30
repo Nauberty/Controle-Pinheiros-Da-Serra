@@ -595,3 +595,34 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: man
   .unit-table tfoot td:first-child { background: var(--surface-2); }
   .unit-table td:first-child { min-width: 150px !important; max-width: 170px; }
 }
+
+/* ---------- responsividade (todos os aparelhos) ---------- */
+/* nenhuma tela desliza para os lados: só as tabelas rolam dentro da própria caixa */
+html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+.main, .page, .modal, .modal-body, .card { max-width: 100%; }
+.modal-body { overflow-x: hidden; overscroll-behavior: contain; }
+.table-wrap, .eval-wrap, .tabs, .unit-switch, .evo { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+
+/* campo de data no iPhone: ocupa só a largura da caixa e tem a mesma altura dos outros campos */
+input[type='date'].input,
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  line-height: 40px;
+  text-align: left;
+}
+input[type='date']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type='date']::-webkit-datetime-edit { padding: 0; }
+/* listas de seleção também não passam da caixa */
+.select, select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+.toolbar .select, .toolbar .input { max-width: 100%; }
+@media (max-width: 560px) {
+  .toolbar .select { min-width: 0; flex: 1 1 140px; }
+  .chips { max-width: 100%; }
+  .modal .chips { flex-wrap: wrap; }
+}
