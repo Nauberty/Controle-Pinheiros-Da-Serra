@@ -7,7 +7,7 @@ import { money, normalize, uid } from '../lib/format';
 import { downloadCSV } from '../lib/download';
 import { parseCSV, toIsoDate } from '../lib/csv';
 import { readSgcPdf, readXlsx, type SgcProfile } from '../lib/sgcPdf';
-import { FIELDS, ROLES, age, completeness, roleLabel, type ProfileKey } from '../lib/memberFields';
+import { FIELDS, ROLES, age, allRoles, completeness, roleLabel, type ProfileKey } from '../lib/memberFields';
 import { Bar, Empty, Field, MemberAvatar, Modal, UnitChip, UnitLogo, confirmDialog, run, toast } from '../components/ui';
 import MemberProfile, { markSynced } from '../components/MemberProfile';
 import { openUnit } from '../lib/router';
@@ -43,7 +43,7 @@ export default function Membros({ data }: PageProps) {
       (m) =>
         (view === 'ativos' ? m.active : view === 'inativos' ? !m.active : m.sgcPending) &&
         (!unit || (unit === '_none' ? !m.unitId : m.unitId === unit)) &&
-        (!role || roleLabel(m.role) === role) &&
+        (!role || allRoles(m).includes(role)) &&
         (!q || normalize(`${m.name} ${m.guardian ?? ''} ${m.sgcId ?? ''} ${m.cpf ?? ''}`).includes(normalize(q))),
     )
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
@@ -75,11 +75,12 @@ export default function Membros({ data }: PageProps) {
 
   const exportCSV = () =>
     downloadCSV('membros-pinheiros-da-serra.csv', [
-      ['Nome completo', 'Unidade', 'Função', 'Idade atual', ...FIELDS.map((f) => f.label), 'Vacinas tomadas', 'Situação', 'Pendente no SGC'],
+      ['Nome completo', 'Unidade', 'Função principal', 'Outras funções', 'Idade atual', ...FIELDS.map((f) => f.label), 'Vacinas tomadas', 'Situação', 'Pendente no SGC'],
       ...list.map((m) => [
         m.name,
         (m.unitId && unitById.get(m.unitId)?.name) || '',
         roleLabel(m.role),
+        (m.extraRoles ?? []).join(', '),
         age(m) ?? '',
         ...FIELDS.map((f) => (m[f.key] ?? '').toString().replace(/\n/g, ' | ')),
         (m.vaccines ?? '').split('\n').filter(Boolean).join(', '),
@@ -296,6 +297,7 @@ export default function Membros({ data }: PageProps) {
                       </td>
                       <td className="hide-sm small">
                         {roleLabel(m.role)}
+                        {(m.extraRoles?.length ?? 0) > 0 && <div className="tiny">+ {m.extraRoles!.join(', ')}</div>}
                         {m.currentClass && <div className="tiny">Classe {m.currentClass}</div>}
                       </td>
                       <td className="hide-sm" style={{ minWidth: 110 }}>

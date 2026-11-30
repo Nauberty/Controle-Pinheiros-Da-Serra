@@ -31,6 +31,12 @@ const LEGACY_ROLES: Record<string, string> = {
 };
 export const roleLabel = (r?: string) => (r ? LEGACY_ROLES[r] ?? r : '—');
 
+/** Todas as funções do membro: a principal primeiro e depois as demais. */
+export const allRoles = (m: { role?: string; extraRoles?: string[] }) => [
+  roleLabel(m.role),
+  ...(m.extraRoles ?? []).filter((r) => r && r !== roleLabel(m.role)),
+];
+
 export const CLASSES = [
   'Amigo',
   'Companheiro',
@@ -141,7 +147,7 @@ export const FIELDS: FieldDef[] = [
 ];
 
 export const fieldLabel = (key: string) =>
-  ({ name: 'Nome completo', unitId: 'Unidade', role: 'Função', active: 'Situação', vaccines: 'Vacinas', photo: 'Foto' })[key] ??
+  ({ name: 'Nome completo', unitId: 'Unidade', role: 'Função principal', extraRoles: 'Outras funções', active: 'Situação', vaccines: 'Vacinas', photo: 'Foto' })[key] ??
   FIELDS.find((f) => f.key === key)?.label ??
   key;
 

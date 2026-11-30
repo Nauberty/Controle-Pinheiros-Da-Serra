@@ -23,7 +23,8 @@ export type Member = {
   id: string;
   name: string;
   unitId: string | null;
-  role: string; // ver ROLES em lib/memberFields
+  role: string; // função principal (ver ROLES em lib/memberFields)
+  extraRoles?: string[]; // outras funções que o membro também exerce
   active: boolean;
   createdAt: number;
   updatedAt?: number;

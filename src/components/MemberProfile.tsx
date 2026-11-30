@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, ClipboardCopy, History, Plus, RefreshCw, Trash2, Wallet } from 'lucide-react';
+import { Camera, CheckCircle2, ClipboardCopy, History, Plus, RefreshCw, Trash2, Wallet, X as XIcon } from 'lucide-react';
 import type { Member, SgcChange } from '../types';
 import type { Data } from '../data/store';
 import { save } from '../data/store';
@@ -23,9 +23,9 @@ import { Bar, Field, Modal, StatusBadge, UnitLogo, run, toast } from './ui';
 import { PaymentForm } from './FinanceForms';
 
 export type ProfileTab = Section | 'financeiro' | 'sgc';
-type Draft = Partial<Record<ProfileKey | 'name' | 'unitId' | 'role', string>> & { active: boolean };
+type Draft = Partial<Record<ProfileKey | 'name' | 'unitId' | 'role' | 'extraRoles', string>> & { active: boolean };
 
-const TRACKED = ['name', 'unitId', 'role', 'active', 'photo', 'vaccines', ...FIELDS.map((f) => f.key)] as const;
+const TRACKED = ['name', 'unitId', 'role', 'extraRoles', 'active', 'photo', 'vaccines', ...FIELDS.map((f) => f.key)] as const;
 
 function toDraft(m?: Member, presetUnit?: string): Draft {
   const d: Draft = {
@@ -33,6 +33,7 @@ function toDraft(m?: Member, presetUnit?: string): Draft {
     name: m?.name ?? '',
     unitId: m?.unitId ?? presetUnit ?? '',
     role: roleLabel(m?.role ?? 'Desbravador'),
+    extraRoles: (m?.extraRoles ?? []).join('\n'),
     photo: m?.photo ?? '',
     vaccines: m?.vaccines ?? '',
   };
@@ -45,7 +46,7 @@ function display(key: string, value: unknown, data: Data): string {
   if (key === 'active') return value ? 'Ativo' : 'Inativo';
   if (key === 'unitId') return data.units.find((u) => u.id === value)?.name ?? '—';
   if (key === 'photo') return value ? 'Com foto' : 'Sem foto';
-  if (key === 'vaccines') return vaccineList(String(value ?? '')).join(', ') || '—';
+  if (key === 'vaccines' || key === 'extraRoles') return vaccineList(String(value ?? '')).join(', ') || '—';
   const f = FIELDS.find((x) => x.key === key);
   if (f?.type === 'date' && value) return dateBR(String(value));
   return String(value ?? '').trim() || '—';
@@ -89,6 +90,16 @@ export default function MemberProfile(props: {
   const years = age(draft);
   const pct = completeness(draft);
   const vaccines = vaccineList(draft.vaccines);
+  const extraRoles = vaccineList(draft.extraRoles);
+  const [addingRole, setAddingRole] = useState(false);
+  const [customRole, setCustomRole] = useState(false);
+  const addExtraRole = (r: string) => {
+    const v = r.trim();
+    if (v && v !== draft.role && !extraRoles.includes(v)) set('extraRoles', [...extraRoles, v].join('\n'));
+    setAddingRole(false);
+    setCustomRole(false);
+  };
+  const removeExtraRole = (r: string) => set('extraRoles', extraRoles.filter((x) => x !== r).join('\n'));
 
   const finance = useMemo(() => {
     if (!member || !data.isExecutive) return null;
@@ -157,6 +168,7 @@ export default function MemberProfile(props: {
       name: draft.name!.trim(),
       unitId: draft.unitId || null,
       role: draft.role || 'Desbravador',
+      extraRoles: extraRoles.filter((r) => r !== (draft.role || 'Desbravador')),
       active: draft.active,
       createdAt: member?.createdAt ?? now,
       updatedAt: now,
@@ -271,7 +283,7 @@ export default function MemberProfile(props: {
                 <UnitLogo unit={unit} size={20} /> {unit.name}
               </span>
             )}
-            <span>· {roleLabel(draft.role)}</span>
+            <span>· {[roleLabel(draft.role), ...extraRoles].join(' · ')}</span>
             {years !== null && <span>· {years} anos</span>}
             {draft.bloodType && <span>· Tipo sanguíneo {draft.bloodType}</span>}
           </div>
@@ -355,13 +367,76 @@ export default function MemberProfile(props: {
                 ))}
             </select>
           </Field>
-          <Field label="Função no clube">
-            <select className="select" value={draft.role} onChange={(e) => set('role', e.target.value)}>
+          <Field label="Função principal">
+            <select
+              className="select"
+              value={draft.role}
+              onChange={(e) => {
+                set('role', e.target.value);
+                set('extraRoles', extraRoles.filter((r) => r !== e.target.value).join('\n'));
+              }}
+            >
               {[...new Set([...ROLES, draft.role ?? ''])].filter(Boolean).map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
           </Field>
+          <div className="field full">
+            <span>Outras funções</span>
+            <div className="chips">
+              {extraRoles.map((r) => (
+                <span key={r} className="chip role-chip">
+                  {r}
+                  <button type="button" className="icon-btn" aria-label={`Remover ${r}`} onClick={() => removeExtraRole(r)}>
+                    <XIcon size={14} />
+                  </button>
+                </span>
+              ))}
+              {addingRole ? (
+                <span className="row" style={{ gap: 6 }}>
+                  <select
+                    className="select"
+                    style={{ height: 36, width: 'auto' }}
+                    autoFocus
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value === '__outra') setCustomRole(true);
+                      else addExtraRole(e.target.value);
+                    }}
+                  >
+                    <option value="">Escolha a função…</option>
+                    {ROLES.filter((r) => r !== draft.role && !extraRoles.includes(r)).map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                    <option value="__outra">Outra (digitar)…</option>
+                  </select>
+                  {customRole && (
+                    <input
+                      className="input"
+                      style={{ height: 36, width: 170 }}
+                      autoFocus
+                      placeholder="Nome da função"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addExtraRole((e.target as HTMLInputElement).value);
+                        }
+                      }}
+                      onBlur={(e) => e.target.value.trim() && addExtraRole(e.target.value)}
+                    />
+                  )}
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setAddingRole(false); setCustomRole(false); }}>
+                    Cancelar
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="chip chip-add" onClick={() => setAddingRole(true)}>
+                  <Plus size={14} /> Adicionar função
+                </button>
+              )}
+            </div>
+            {!extraRoles.length && !addingRole && <small className="tiny">Use quando o membro exerce mais de uma função no clube.</small>}
+          </div>
           <div className="form-section full">Identificação e documentos</div>
           {renderField('age')}
           {renderField('birthDate')}
