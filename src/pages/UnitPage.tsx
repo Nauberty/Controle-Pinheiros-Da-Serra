@@ -13,15 +13,19 @@ import {
   Search,
   Trash2,
   Trophy,
+  UserPlus,
   UserRound,
+  Users,
 } from 'lucide-react';
-import type { Evaluation, PointEntry } from '../types';
+import type { Evaluation, Member, PointEntry } from '../types';
 import { removeItem } from '../data/store';
 import { ranking } from '../lib/points';
 import { dateBR, normalize, pts, signed } from '../lib/format';
 import { csvMoney, downloadCSV } from '../lib/download';
 import { navigate, openUnit } from '../lib/router';
-import { Bar, Empty, Stat, UnitLogo, confirmDialog, run } from '../components/ui';
+import { Bar, Empty, MemberAvatar, Stat, UnitLogo, confirmDialog, run } from '../components/ui';
+import MemberProfile from '../components/MemberProfile';
+import { age, allRoles, healthAlerts } from '../lib/memberFields';
 import EvaluationForm from '../components/EvaluationForm';
 import PointForm from '../components/PointForm';
 import type { PageProps } from './types';
@@ -43,6 +47,7 @@ export default function UnitPage({ data, unitId }: PageProps) {
   const [evalForm, setEvalForm] = useState<{ evaluation?: Evaluation } | null>(null);
   const [pointForm, setPointForm] = useState<{ entry?: PointEntry; kind?: 'gain' | 'loss' } | null>(null);
   const [q, setQ] = useState('');
+  const [profile, setProfile] = useState<{ member?: Member } | null>(null);
 
   const rank = useMemo(() => ranking(data.activeUnits, data.points), [data.activeUnits, data.points]);
   const myRank = rank.find((r) => r.unit.id === unitId);
@@ -107,6 +112,9 @@ export default function UnitPage({ data, unitId }: PageProps) {
   const meanTotal = evals.length ? evals.reduce((s, e) => s + e.total, 0) / evals.length : 0;
   const maxTotal = Math.max(10 * criteria.length, ...evals.map((e) => e.total), 1);
   const best = evals.length ? evals.reduce((a, b) => (b.total > a.total ? b : a)) : null;
+  const unitMembers = data.members
+    .filter((m) => m.active && m.unitId === unitId)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   const visiblePeople = people.filter((p) => !q || normalize(p.name).includes(normalize(q)));
 
   if (!unit)
@@ -208,6 +216,78 @@ export default function UnitPage({ data, unitId }: PageProps) {
         <Stat icon={BarChart3} tone="blue" label="Média por reunião" value={pts(meanTotal)} hint={`de ${pts(10 * criteria.length)} possíveis`} />
         <Stat icon={ClipboardCheck} tone="sand" label="Pontos das avaliações" value={pts(evalPoints)} />
         <Stat icon={Trophy} tone={otherPoints < 0 ? 'red' : 'amber'} label="Outros lançamentos" value={signed(otherPoints)} hint={`${others.length} lançamento(s)`} />
+      </div>
+
+      {/* ---------- Membros da unidade ---------- */}
+      <div className="card" style={{ marginBottom: 18 }}>
+        <div className="card-head">
+          <div className="card-title">
+            <Users /> Membros da unidade
+            <span className="count-pill">{data.isExecutive ? unitMembers.length : people.length}</span>
+          </div>
+          {data.isExecutive && (
+            <button className="btn btn-sm" onClick={() => setProfile({})}>
+              <UserPlus /> Cadastrar membro
+            </button>
+          )}
+        </div>
+        <div className="card-body">
+          {data.isExecutive ? (
+            unitMembers.length === 0 ? (
+              <p className="small muted">
+                Nenhum membro ativo cadastrado na unidade {unit.name}. Use “Cadastrar membro” ou escolha a unidade na ficha de cada membro em
+                Controle de Membros.
+              </p>
+            ) : (
+              <div className="unit-members">
+                {unitMembers.map((m) => {
+                  const years = age(m);
+                  const alerts = healthAlerts(m);
+                  const perf = people.find((p) => p.key === normalize(m.name));
+                  return (
+                    <button key={m.id} className="unit-member" onClick={() => setProfile({ member: m })}>
+                      <MemberAvatar member={m} unit={unit} size={46} />
+                      <div className="grow" style={{ minWidth: 0, textAlign: 'left' }}>
+                        <b className="um-name">{m.name}</b>
+                        <div className="tiny um-roles">{allRoles(m).join(' · ')}</div>
+                        <div className="um-meta">
+                          {years !== null && <span>{years} anos</span>}
+                          {m.bloodType && <span>🩸 {m.bloodType}</span>}
+                          {alerts.length > 0 && (
+                            <span className="badge pendente" title={alerts.join(', ')}>
+                              ⚠ {alerts.length === 1 ? alerts[0] : `${alerts.length} alertas`}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {perf && (
+                        <div className="um-score" title="Nota individual nas avaliações de reunião">
+                          <b>{pts(perf.score)}</b>
+                          <span>nota</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )
+          ) : people.length === 0 ? (
+            <p className="small muted">Os desbravadores aparecem aqui depois da primeira avaliação de reunião.</p>
+          ) : (
+            <>
+              <div className="chips">
+                {people.map((p) => (
+                  <span key={p.key} className="chip" style={{ cursor: 'default' }}>
+                    {p.name}
+                  </span>
+                ))}
+              </div>
+              <p className="tiny" style={{ marginTop: 10 }}>
+                Nomes das avaliações de reunião. A ficha completa de cada membro é acessível pela Diretoria Executiva.
+              </p>
+            </>
+          )}
+        </div>
       </div>
 
       {/* ---------- Reuniões (a "planilha" da unidade) ---------- */}
@@ -448,6 +528,7 @@ export default function UnitPage({ data, unitId }: PageProps) {
         )}
       </div>
 
+      {profile && <MemberProfile data={data} member={profile.member} presetUnit={unit.id} onClose={() => setProfile(null)} />}
       {evalForm && <EvaluationForm data={data} evaluation={evalForm.evaluation} presetUnit={unit.id} onClose={() => setEvalForm(null)} />}
       {pointForm && (
         <PointForm data={data} entry={pointForm.entry} presetUnit={unit.id} presetKind={pointForm.kind} onClose={() => setPointForm(null)} />
