@@ -15,32 +15,33 @@ import Tesouraria from './pages/Tesouraria';
 import Membros from './pages/Membros';
 import Configuracoes from './pages/Configuracoes';
 import Campori from './pages/Campori';
-import { navigate, type Route } from './lib/router';
+import { navigate, parseHash, type Route } from './lib/router';
+import UnitPage from './pages/UnitPage';
 
 
 const NAV: { id: Route; label: string; short: string; icon: LucideIcon; executive?: boolean }[] = [
   { id: 'painel', label: 'Painel', short: 'Painel', icon: LayoutDashboard, executive: true },
-  { id: 'pontuacao', label: 'Pontuação', short: 'Pontos', icon: Trophy },
+  { id: 'unidades', label: 'Unidades', short: 'Unidades', icon: Trophy },
   { id: 'campori', label: 'Atividades Campori', short: 'Campori', icon: Tent },
   { id: 'tesouraria', label: 'Tesouraria', short: 'Caixa', icon: Wallet, executive: true },
   { id: 'membros', label: 'Controle de Membros', short: 'Membros', icon: Users, executive: true },
   { id: 'configuracoes', label: 'Configurações', short: 'Ajustes', icon: SettingsIcon, executive: true },
 ];
 
-function readRoute(): Route {
-  const h = window.location.hash.replace('#/', '') as Route;
-  return NAV.some((n) => n.id === h) ? h : 'painel';
+function readRoute(): { route: Route; param?: string } {
+  const { route, param } = parseHash();
+  return NAV.some((n) => n.id === route) ? { route: route as Route, param } : { route: 'painel' };
 }
 
 export default function App() {
-  const [route, setRoute] = useState<Route>(readRoute);
+  const [loc, setLoc] = useState(readRoute);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!cloudEnabled);
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
     const onHash = () => {
-      setRoute(readRoute());
+      setLoc(readRoute());
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHash);
@@ -101,7 +102,7 @@ export default function App() {
       </div>
     );
 
-  return <Shell route={route} user={user} />;
+  return <Shell route={loc.route} param={loc.param} user={user} />;
 }
 
 function useOnline() {
@@ -119,7 +120,7 @@ function useOnline() {
   return online;
 }
 
-function Shell({ route: wanted, user }: { route: Route; user: User | null }) {
+function Shell({ route: wanted, param, user }: { route: Route; param?: string; user: User | null }) {
   const data = useData();
   const online = useOnline();
   useEffect(() => {
@@ -134,7 +135,7 @@ function Shell({ route: wanted, user }: { route: Route; user: User | null }) {
   const route = nav.some((n) => n.id === wanted) ? wanted : nav[0].id;
   const go = (n: (typeof NAV)[number]) =>
     locked(n) ? toast(`🔒 ${n.label}: acesso exclusivo da Diretoria Executiva`, true) : navigate(n.id);
-  const Page = { painel: Dashboard, pontuacao: Pontuacao, campori: Campori, tesouraria: Tesouraria, membros: Membros, configuracoes: Configuracoes }[route];
+  const Page = { painel: Dashboard, unidades: Pontuacao, campori: Campori, tesouraria: Tesouraria, membros: Membros, configuracoes: Configuracoes }[route];
 
   return (
     <div className="app">
@@ -239,7 +240,7 @@ function Shell({ route: wanted, user }: { route: Route; user: User | null }) {
             <div className="loader dark" />
           </div>
         ) : (
-          <Page data={data} user={user} />
+          route === 'unidades' && param ? <UnitPage data={data} user={user} unitId={param} /> : <Page data={data} user={user} />
         )}
       </main>
 

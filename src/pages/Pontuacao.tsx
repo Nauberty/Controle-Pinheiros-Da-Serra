@@ -7,6 +7,7 @@ import { dateBR, monthKey, monthLabel, normalize, pts, signed } from '../lib/for
 import { downloadCSV } from '../lib/download';
 import { Bar, Empty, UnitChip, UnitLogo, confirmDialog, run } from '../components/ui';
 import PointForm from '../components/PointForm';
+import { openUnit } from '../lib/router';
 import EvaluationForm from '../components/EvaluationForm';
 import type { PageProps } from './types';
 
@@ -72,8 +73,8 @@ export default function Pontuacao({ data }: PageProps) {
     <div className="page">
       <div className="page-head">
         <div>
-          <h1 className="page-title">Pontuação das Unidades</h1>
-          <p className="page-sub">Ranking atualizado automaticamente a cada lançamento.</p>
+          <h1 className="page-title">Unidades</h1>
+          <p className="page-sub">Toque em uma unidade para ver as reuniões, as notas e o desempenho de cada desbravador.</p>
         </div>
         <div className="head-actions">
           <button className="btn" onClick={exportCSV} disabled={!filtered.length}>
@@ -97,8 +98,8 @@ export default function Pontuacao({ data }: PageProps) {
             key={r.unit.id}
             className="card rank-card"
             style={{ ['--unit' as string]: r.unit.color, cursor: 'pointer' }}
-            onClick={() => setUnitFilter(unitFilter === r.unit.id ? '' : r.unit.id)}
-            title="Clique para filtrar o histórico"
+            onClick={() => openUnit(r.unit.id)}
+            title={`Abrir a página da unidade ${r.unit.name}`}
           >
             <div className="row-between">
               <span className={`rank-pos ${r.position === 1 && r.total > 0 ? 'first' : ''}`}>
@@ -146,7 +147,7 @@ export default function Pontuacao({ data }: PageProps) {
               <span className="down">{pts(r.lost)}</span>
               <span>· 30 dias: {signed(r.last30)}</span>
             </div>
-            {unitFilter === r.unit.id && <div className="tiny" style={{ marginTop: 6 }}>Filtrando histórico ✓</div>}
+            <div className="rank-open">Ver unidade →</div>
           </div>
         ))}
       </div>

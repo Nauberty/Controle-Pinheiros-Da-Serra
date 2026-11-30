@@ -9,6 +9,7 @@ import { parseCSV, toIsoDate } from '../lib/csv';
 import { FIELDS, ROLES, age, completeness, roleLabel, type ProfileKey } from '../lib/memberFields';
 import { Bar, Empty, Field, MemberAvatar, Modal, UnitChip, UnitLogo, confirmDialog, run, toast } from '../components/ui';
 import MemberProfile, { markSynced } from '../components/MemberProfile';
+import { openUnit } from '../lib/router';
 import type { PageProps } from './types';
 
 type View = 'ativos' | 'pendentes' | 'inativos';
@@ -133,8 +134,8 @@ export default function Membros({ data }: PageProps) {
             tabIndex={0}
             className="card unit-count"
             style={{ borderColor: unit === c.unit.id ? c.unit.color : undefined }}
-            onClick={() => setUnit(unit === c.unit.id ? '' : c.unit.id)}
-            title="Clique para filtrar a lista por esta unidade"
+            onClick={() => openUnit(c.unit.id)}
+            title={`Abrir a página da unidade ${c.unit.name}`}
           >
             <UnitLogo unit={c.unit} size={46} />
             <div className="grow" style={{ minWidth: 0 }}>

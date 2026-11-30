@@ -13,7 +13,7 @@ import {
   Trophy,
   Wallet,
 } from 'lucide-react';
-import { navigate } from '../lib/router';
+import { navigate, openUnit } from '../lib/router';
 import { ranking } from '../lib/points';
 import { cashSummary, chargeSummary, methodLabel } from '../lib/finance';
 import { dateShort, money, pts, signed } from '../lib/format';
@@ -120,7 +120,13 @@ export default function Dashboard({ data }: PageProps) {
           <div className="card-body">
             <div className="list">
               {rank.map((r) => (
-                <div key={r.unit.id} className="list-item" style={{ ['--unit' as string]: r.unit.color }}>
+                <div
+                  key={r.unit.id}
+                  className="list-item clickable"
+                  style={{ ['--unit' as string]: r.unit.color }}
+                  onClick={() => openUnit(r.unit.id)}
+                  title={`Abrir a página da unidade ${r.unit.name}`}
+                >
                   <div
                     className="avatar"
                     style={{
@@ -145,7 +151,7 @@ export default function Dashboard({ data }: PageProps) {
                 </div>
               ))}
             </div>
-            <button className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={() => navigate('pontuacao')}>
+            <button className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={() => navigate('unidades')}>
               Ver histórico completo <ArrowRight />
             </button>
           </div>

@@ -12,7 +12,8 @@
 
 ## O que o sistema faz
 
-### 🏆 Pontuação das unidades
+### 🏆 Unidades (pontuação)
+- Cada unidade tem uma **página própria** (clique na unidade no Painel, na aba Unidades ou em Controle de Membros): reuniões com a média de cada item e a nota, evolução reunião a reunião, **desempenho individual** de cada desbravador (média por item, nota individual e aproveitamento), pontos fortes e fracos, lançamentos avulsos e exportação para planilha.
 - **Avaliação de reunião** (igual à planilha do clube): cada desbravador recebe **0, 5 ou 10** em cada item (Pontualidade, Modéstia, Uniforme, Bíblia Física, Corda, Presença). Calcula-se a **média de cada item**, ignorando quem ficou em branco, e a **nota da unidade é a soma das médias** (ex.: 54,17). A nota entra sozinha no ranking.
 - Os itens da avaliação podem ser alterados em Configurações.
 - Ranking automático das unidades, lançamentos avulsos de pontos ganhos ou retirados, histórico com filtros, edição e exclusão.
