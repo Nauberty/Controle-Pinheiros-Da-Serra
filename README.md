@@ -30,7 +30,8 @@
 - **Cadastro manual por unidade** (botão ao lado de cada unidade): nome completo e idade obrigatórios, foto, documentos (CPF, RG/certidão), contato, responsável, tipo sanguíneo, condições de saúde, alergias, medicamentos e **vacinação** (lista do Calendário Nacional e situação da caderneta).
 - Ficha completa com abas: Dados cadastrais · Saúde e vacinação · Endereço e família · Igreja e clube · **Financeiro** · SGC.
 - **Financeiro do membro:** cobranças, valores pagos, em aberto e histórico de pagamentos, com registro de pagamento direto pela ficha. A ficha também abre pela Tesouraria → **Por membro**.
-- Importação da planilha do SGC (CSV) e **pendências do SGC**: toda alteração fica registrada até ser lançada lá.
+- **Importar do SGC:** lê as **fichas em PDF do SGC** (cadastro + ficha médica) e preenche a ficha do membro automaticamente — vários PDFs de uma vez, lidos no próprio aparelho, sem custo. Também importa planilhas **Excel (.xlsx)** e **CSV**.
+- **Pendências do SGC**: toda alteração fica registrada até ser lançada lá.
 - A foto é reduzida (~20 KB) e guardada na própria ficha, sem custo de armazenamento.
 
 ### ⛺ Atividades Campori

@@ -6,6 +6,7 @@ import { chargeBalances } from '../lib/finance';
 import { money, normalize, uid } from '../lib/format';
 import { downloadCSV } from '../lib/download';
 import { parseCSV, toIsoDate } from '../lib/csv';
+import { readSgcPdf, readXlsx, type SgcProfile } from '../lib/sgcPdf';
 import { FIELDS, ROLES, age, completeness, roleLabel, type ProfileKey } from '../lib/memberFields';
 import { Bar, Empty, Field, MemberAvatar, Modal, UnitChip, UnitLogo, confirmDialog, run, toast } from '../components/ui';
 import MemberProfile, { markSynced } from '../components/MemberProfile';
@@ -18,6 +19,8 @@ export default function Membros({ data }: PageProps) {
   const [profile, setProfile] = useState<{ member?: Member; unit?: string } | null>(null);
   const [bulk, setBulk] = useState(false);
   const [importRows, setImportRows] = useState<string[][] | null>(null);
+  const [sgcImport, setSgcImport] = useState<{ profiles: SgcProfile[]; errors: string[] } | null>(null);
+  const [reading, setReading] = useState(false);
   const [q, setQ] = useState('');
   const [unit, setUnit] = useState('');
   const [role, setRole] = useState('');
@@ -85,13 +88,33 @@ export default function Membros({ data }: PageProps) {
       ]),
     ]);
 
-  const onFile = async (f: File) => {
+  const onFiles = async (files: File[]) => {
+    const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+    const sheets = files.filter((f) => !pdfs.includes(f));
+    setReading(true);
     try {
-      const rows = parseCSV(await f.text());
-      if (rows.length < 2) throw new Error('a planilha está vazia');
-      setImportRows(rows);
+      if (pdfs.length) {
+        const profiles: SgcProfile[] = [];
+        const errors: string[] = [];
+        for (const f of pdfs) {
+          try {
+            profiles.push(await readSgcPdf(f));
+          } catch (e) {
+            errors.push(`${f.name}: ${(e as Error).message}`);
+          }
+        }
+        if (!profiles.length) throw new Error(errors.join(' · ') || 'nenhuma ficha encontrada');
+        setSgcImport({ profiles, errors });
+      } else if (sheets.length) {
+        const f = sheets[0];
+        const rows = /\.xlsx$/i.test(f.name) ? await readXlsx(f) : parseCSV(await f.text());
+        if (rows.length < 2) throw new Error('a planilha está vazia');
+        setImportRows(rows);
+      }
     } catch (e) {
-      toast('Não foi possível ler a planilha: ' + (e as Error).message, true);
+      toast('Não foi possível ler o arquivo: ' + (e as Error).message, true);
+    } finally {
+      setReading(false);
     }
   };
 
@@ -104,7 +127,7 @@ export default function Membros({ data }: PageProps) {
         </div>
         <div className="head-actions">
           <button className="btn" onClick={() => fileRef.current?.click()}>
-            <FileUp /> Importar planilha
+            <FileUp /> {reading ? 'Lendo arquivos…' : 'Importar do SGC'}
           </button>
           <button className="btn" onClick={() => setBulk(true)}>
             <ListPlus /> Adicionar vários
@@ -115,11 +138,12 @@ export default function Membros({ data }: PageProps) {
           <input
             ref={fileRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".pdf,application/pdf,.xlsx,.csv,text/csv"
+            multiple
             hidden
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onFile(f);
+              const fs = [...(e.target.files ?? [])];
+              if (fs.length) onFiles(fs);
               e.target.value = '';
             }}
           />
@@ -228,7 +252,7 @@ export default function Membros({ data }: PageProps) {
             action={
               !data.members.length && (
                 <button className="btn btn-primary" onClick={() => fileRef.current?.click()}>
-                  <FileUp /> Importar planilha
+                  <FileUp /> Importar do SGC
                 </button>
               )
             }
@@ -313,6 +337,7 @@ export default function Membros({ data }: PageProps) {
 
       {profile && <MemberProfile data={data} member={profile.member} presetUnit={profile.unit} onClose={() => setProfile(null)} />}
       {bulk && <BulkForm data={data} onClose={() => setBulk(false)} />}
+      {sgcImport && <SgcImportDialog data={data} {...sgcImport} onClose={() => setSgcImport(null)} />}
       {importRows && <ImportDialog data={data} rows={importRows} onClose={() => setImportRows(null)} />}
     </div>
   );
@@ -416,8 +441,8 @@ function ImportDialog({ data, rows, onClose }: { data: PageProps['data']; rows: 
     >
       <div className="stack" style={{ gap: 14 }}>
         <p className="small muted">
-          Exporte a lista de membros do SGC (ou use qualquer planilha), salve como <b>CSV</b> e confira abaixo a qual campo corresponde cada
-          coluna. Quem já está cadastrado (mesmo nome ou código SGC) é atualizado; os demais são criados.
+          Confira a qual campo corresponde cada coluna da planilha (Excel ou CSV). Quem já está cadastrado (mesmo nome ou código SGC) é
+          atualizado; os demais são criados.
         </p>
         <div className="card table-wrap">
           <table>
@@ -537,6 +562,173 @@ function BulkForm({ data, onClose }: { data: PageProps['data']; onClose: () => v
             ))}
           </select>
         </Field>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------- Importar fichas em PDF do SGC ----------------
+function SgcImportDialog({
+  data,
+  profiles,
+  errors,
+  onClose,
+}: {
+  data: PageProps['data'];
+  profiles: SgcProfile[];
+  errors: string[];
+  onClose: () => void;
+}) {
+  const bySgc = new Map(data.members.filter((m) => m.sgcId).map((m) => [m.sgcId!, m]));
+  const byName = new Map(data.members.map((m) => [normalize(m.name), m]));
+  const match = (p: SgcProfile) => (p.sgcId && bySgc.get(p.sgcId)) || byName.get(normalize(p.name));
+  const [units, setUnits] = useState<Record<number, string>>(() =>
+    Object.fromEntries(profiles.map((p, i) => [i, match(p)?.unitId ?? ''])),
+  );
+  const [open, setOpen] = useState<number | null>(profiles.length === 1 ? 0 : null);
+  const [busy, setBusy] = useState(false);
+
+  const setAll = (unitId: string) => setUnits(Object.fromEntries(profiles.map((_, i) => [i, unitId])));
+
+  const submit = async () => {
+    setBusy(true);
+    const now = Date.now();
+    const ok = await run(
+      () =>
+        Promise.all(
+          profiles.map((p, i) => {
+            const existing = match(p);
+            const base: Member = existing ?? { id: uid(), name: p.name, unitId: null, role: 'Desbravador', active: true, createdAt: now };
+            const merged: Member = {
+              ...base,
+              ...p.data, // só os campos que vieram preenchidos no PDF
+              unitId: units[i] || base.unitId || null,
+              updatedAt: now,
+              sgcPending: false, // dados vieram do próprio SGC
+              sgcChanges: [],
+              sgcSyncedAt: now,
+            };
+            return save('members', merged);
+          }),
+        ),
+      `${profiles.length} ficha(s) importada(s) do SGC`,
+    );
+    setBusy(false);
+    if (ok) onClose();
+  };
+
+  const LABELS: [keyof Member, string][] = [
+    ['role', 'Função'],
+    ['birthDate', 'Nascimento'],
+    ['age', 'Idade'],
+    ['gender', 'Sexo'],
+    ['cpf', 'CPF'],
+    ['rg', 'RG / Certidão'],
+    ['phone', 'Telefone'],
+    ['email', 'E-mail'],
+    ['street', 'Endereço'],
+    ['number', 'Número'],
+    ['district', 'Bairro'],
+    ['city', 'Cidade'],
+    ['state', 'UF'],
+    ['zip', 'CEP'],
+    ['guardian', 'Responsável'],
+    ['guardianPhone', 'Tel. responsável'],
+    ['motherName', 'Mãe'],
+    ['fatherName', 'Pai'],
+    ['church', 'Igreja'],
+    ['baptized', 'Batizado'],
+    ['shirtSize', 'Camiseta'],
+    ['insurance', 'Seguro'],
+    ['bloodType', 'Tipo sanguíneo'],
+    ['susCard', 'Cartão SUS'],
+    ['healthPlan', 'Plano de saúde'],
+    ['healthConditions', 'Condições de saúde'],
+    ['allergies', 'Alergias'],
+    ['medications', 'Medicamentos'],
+    ['notes', 'Observações'],
+    ['sgcId', 'Código SGC'],
+  ];
+
+  return (
+    <Modal
+      wide
+      title={`Importar ${profiles.length} ficha(s) do SGC`}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="small muted grow">Confira os dados e escolha a unidade de cada um.</span>
+          <button className="btn" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="btn btn-primary" disabled={busy} onClick={submit}>
+            <FileUp /> Importar
+          </button>
+        </>
+      }
+    >
+      <div className="stack" style={{ gap: 12 }}>
+        <div className="notice info">
+          <FileUp />
+          <div>
+            O app leu as fichas <b>no próprio aparelho</b> (nada foi enviado para fora). Quem já está cadastrado tem a ficha atualizada; os
+            demais são cadastrados. Foto e vacinas continuam como estão.
+          </div>
+        </div>
+        {errors.length > 0 && <div className="notice danger">Não foi possível ler: {errors.join(' · ')}</div>}
+        {profiles.length > 1 && (
+          <Field label="Unidade para todos">
+            <select className="select" value="" onChange={(e) => setAll(e.target.value)}>
+              <option value="">Escolher…</option>
+              {data.activeUnits.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {profiles.map((p, i) => {
+          const existing = match(p);
+          const isOpen = open === i;
+          return (
+            <div key={i} className="sgc-card">
+              <div className="row wrap" style={{ gap: 10 }}>
+                <div className="grow" style={{ minWidth: 180 }}>
+                  <b>{p.name}</b>
+                  <div className="tiny">
+                    {[p.data.role, age(p.data) !== null ? `${age(p.data)} anos` : '', p.sgcId ? `SGC ${p.sgcId}` : ''].filter(Boolean).join(' · ')}
+                  </div>
+                  <span className={`badge ${existing ? 'parcial' : 'pago'}`} style={{ marginTop: 6 }}>
+                    {existing ? 'Atualiza cadastro existente' : 'Novo cadastro'}
+                  </span>
+                  <span className="tiny"> · {p.filled} informações lidas</span>
+                </div>
+                <select className="select" style={{ width: 170 }} value={units[i] ?? ''} onChange={(e) => setUnits({ ...units, [i]: e.target.value })}>
+                  <option value="">Sem unidade</option>
+                  {data.activeUnits.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+                <button className="btn btn-sm btn-ghost" onClick={() => setOpen(isOpen ? null : i)}>
+                  {isOpen ? 'Ocultar dados' : 'Ver dados lidos'}
+                </button>
+              </div>
+              {isOpen && (
+                <dl className="sgc-fields">
+                  {LABELS.filter(([k]) => p.data[k] !== undefined && p.data[k] !== '').map(([k, label]) => (
+                    <div key={k}>
+                      <dt>{label}</dt>
+                      <dd>{k === 'birthDate' ? toIsoDate(String(p.data[k])).split('-').reverse().join('/') : String(p.data[k])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          );
+        })}
       </div>
     </Modal>
   );
