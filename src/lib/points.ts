@@ -29,6 +29,13 @@ export function ranking(units: Unit[], points: PointEntry[]): UnitScore[] {
       position: 0,
     };
   });
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  rows.forEach((r) => {
+    r.total = r2(r.total);
+    r.gained = r2(r.gained);
+    r.lost = r2(r.lost);
+    r.last30 = r2(r.last30);
+  });
   rows.sort((a, b) => b.total - a.total || a.unit.order - b.unit.order);
   // empates ficam na mesma posição
   rows.forEach((r, i) => (r.position = i > 0 && rows[i - 1].total === r.total ? rows[i - 1].position : i + 1));

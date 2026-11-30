@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS: Settings = {
     'Campori',
     'Outros',
   ],
+  evaluationCriteria: ['Pontualidade', 'Modéstia', 'Uniforme', 'Bíblia Física', 'Corda', 'Presença'],
   expenseCategories: ['Inscrição', 'Transporte', 'Alimentação', 'Materiais', 'Uniformes', 'Equipamentos', 'Outros'],
 };
 
@@ -35,6 +36,7 @@ export const EMPTY_DB: DB = {
   expenses: [],
   settings: [],
   campori: [],
+  evaluations: [],
   lixeira: [],
 };
 

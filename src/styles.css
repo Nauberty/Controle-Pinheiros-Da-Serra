@@ -512,3 +512,40 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: man
 /* ---------- offline ---------- */
 .sync-dot.offline { background: #e0a43a; box-shadow: 0 0 0 3px rgba(224,164,58,.2); }
 .offline-bar { background: var(--warning-bg); color: #7a5212; border-bottom: 1px solid #f0d9a8; font-size: 13px; font-weight: 500; padding: 8px 16px; text-align: center; }
+
+/* ---------- avaliação de reunião ---------- */
+.eval-total { display: flex; flex-direction: column; justify-content: center; padding: 10px 16px; border-radius: 12px; background: var(--forest-50); border: 1px solid var(--forest-100); }
+.eval-total span { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.eval-total b { font-family: var(--display); font-size: 32px; line-height: 1.1; color: var(--forest-700); }
+.eval-total small { font-size: 11.5px; color: var(--text-3); }
+.eval-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.eval-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+.eval-table th, .eval-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; background: #fff; }
+.eval-table thead th { background: var(--surface-2); text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--text-2); white-space: normal; }
+.eval-table .eval-name { text-align: left; min-width: 150px; position: sticky; left: 0; z-index: 1; padding-left: 8px; }
+.eval-table .eval-name .input { height: 36px; font-size: 14px; }
+.eval-head { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.eval-head > span { font-weight: 700; line-height: 1.2; }
+.eval-fill { display: flex; gap: 2px; }
+.eval-fill button { border: 1px solid var(--border-strong); background: #fff; border-radius: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 5px; cursor: pointer; color: var(--text-2); }
+.eval-fill button:hover { border-color: var(--forest-600); color: var(--forest-700); }
+.eval-cell { width: 44px; height: 38px; border-radius: 10px; border: 1px solid var(--border-strong); background: #fff; font-family: var(--display); font-size: 17px; font-weight: 600; cursor: pointer; color: var(--text-3); transition: background .1s; -webkit-user-select: none; user-select: none; }
+.eval-cell.s10 { background: var(--success-bg); border-color: #b9dcbc; color: var(--success); }
+.eval-cell.s5 { background: var(--warning-bg); border-color: #f0d9a8; color: var(--warning); }
+.eval-cell.s0 { background: var(--danger-bg); border-color: #f2c4be; color: var(--danger); }
+.eval-table tfoot td { background: var(--forest-900); color: #fff; border-bottom: 0; }
+.eval-table tfoot .eval-name { background: var(--forest-900); }
+.eval-avg { font-family: var(--display); font-size: 16px; font-weight: 600; }
+.eval-sum { background: var(--sand-300) !important; color: var(--forest-950) !important; }
+.eval-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.eval-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; font: inherit; }
+.eval-item:hover { border-color: var(--forest-600); box-shadow: var(--shadow-sm); }
+/* conteúdo largo (ex.: tabela da avaliação) rola dentro da janela, sem alargá-la */
+.overlay > .modal { min-width: 0; max-width: min(100%, var(--modal-max, 560px)); }
+.overlay > .modal.wide { --modal-max: 820px; }
+.modal-body { min-width: 0; }
+@media (max-width: 560px) {
+  .eval-table { min-width: 560px; }
+  .eval-table .eval-name { min-width: 130px; }
+  .eval-cell { width: 40px; height: 36px; font-size: 16px; }
+}

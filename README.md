@@ -13,11 +13,9 @@
 ## O que o sistema faz
 
 ### 🏆 Pontuação das unidades
-- Ranking automático das unidades, com 1º, 2º, 3º e 4º lugar.
-- Lançamento de pontos **ganhos ou perdidos**, com categoria (pontualidade, uniforme, Bíblia etc.), data e descrição.
-- Um mesmo lançamento pode ir para **várias unidades de uma vez**.
-- Histórico completo com filtros por unidade, categoria e mês, e com edição e exclusão.
-- Resumo por categoria e saldo dos últimos 30 dias.
+- **Avaliação de reunião** (igual à planilha do clube): cada desbravador recebe **0, 5 ou 10** em cada item (Pontualidade, Modéstia, Uniforme, Bíblia Física, Corda, Presença). Calcula-se a **média de cada item**, ignorando quem ficou em branco, e a **nota da unidade é a soma das médias** (ex.: 54,17). A nota entra sozinha no ranking.
+- Os itens da avaliação podem ser alterados em Configurações.
+- Ranking automático das unidades, lançamentos avulsos de pontos ganhos ou retirados, histórico com filtros, edição e exclusão.
 
 ### 💰 Tesouraria
 - **Cobranças** (ex.: *Campori 2027 – R$ 350,00 por pessoa*): você escolhe quem deve pagar e pode dar valor diferente para alguém (bolsa ou desconto).

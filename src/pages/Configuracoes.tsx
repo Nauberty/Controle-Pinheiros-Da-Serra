@@ -7,7 +7,7 @@ import { backupData, daysSinceBackup, decryptBackup, isEncrypted, lastBackupAt, 
 import { changePassword, cloudEnabled } from '../data/cloud';
 import { LOGIN_ACCOUNTS } from '../firebase-config';
 import { downloadFile } from '../lib/download';
-import { dateBR, money, signed, uid } from '../lib/format';
+import { dateBR, money, pts, signed, uid } from '../lib/format';
 import { Field, Modal, PasswordInput, confirmDialog, run, toast } from '../components/ui';
 import { Crown, LockKeyhole, Users as UsersIcon } from 'lucide-react';
 import type { PageProps } from './types';
@@ -29,6 +29,7 @@ export default function Configuracoes({ data, user }: PageProps) {
         </div>
         <div className="stack">
           <CategoriesCard data={data} kind="pointCategories" title="Categorias de pontuação" />
+          <CategoriesCard data={data} kind="evaluationCriteria" title="Itens da avaliação de reunião (0, 5 ou 10)" />
           <CategoriesCard data={data} kind="expenseCategories" title="Categorias de despesas" />
           {cloudEnabled && user && data.isExecutive && <PasswordsCard currentEmail={user.email ?? ''} />}
           <BackupCard data={data} />
@@ -154,7 +155,7 @@ function CategoriesCard({
   title,
 }: {
   data: PageProps['data'];
-  kind: 'pointCategories' | 'expenseCategories';
+  kind: 'pointCategories' | 'expenseCategories' | 'evaluationCriteria';
   title: string;
 }) {
   const [value, setValue] = useState('');
@@ -375,6 +376,7 @@ const TRASH_LABEL: Record<TrashItem['collection'], string> = {
   expenses: 'Despesa',
   settings: 'Configuração',
   campori: 'Atividade Campori',
+  evaluations: 'Avaliação de reunião',
 };
 
 function describe(t: TrashItem, data: PageProps['data']) {
@@ -396,6 +398,8 @@ function describe(t: TrashItem, data: PageProps['data']) {
     case 'charges':
     case 'campori':
       return String(d.title);
+    case 'evaluations':
+      return `${unitName(d.unitId)} · ${dateBR(String(d.date))} · ${pts(Number(d.total))} pts`;
     default:
       return String(d.name ?? t.itemId);
   }

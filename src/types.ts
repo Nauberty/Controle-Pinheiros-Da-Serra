@@ -36,12 +36,33 @@ export type Member = {
 export interface PointEntry {
   id: string;
   unitId: string;
-  points: number; // positivo = ganho, negativo = perda
+  points: number; // positivo = ganho, negativo = perda (pode ter casas decimais nas avaliações)
   category: string;
   description: string;
   date: string; // AAAA-MM-DD
   createdAt: number;
   createdBy?: string;
+  evaluationId?: string; // lançamento gerado automaticamente por uma Avaliação de reunião
+}
+
+/** Avaliação de reunião: cada desbravador recebe 0, 5 ou 10 em cada item; a nota da unidade é a soma das médias. */
+export interface EvaluationRow {
+  name: string;
+  scores: (number | null)[]; // uma nota por item (null = não avaliado / em branco)
+}
+
+export interface Evaluation {
+  id: string;
+  unitId: string;
+  date: string;
+  criteria: string[];
+  rows: EvaluationRow[];
+  averages: (number | null)[];
+  total: number;
+  notes?: string;
+  createdAt: number;
+  createdBy?: string;
+  updatedAt?: number;
 }
 
 export interface Charge {
@@ -89,6 +110,7 @@ export interface Settings {
   eventDate: string; // AAAA-MM-DD (vazio = sem contagem regressiva)
   pointCategories: string[];
   expenseCategories: string[];
+  evaluationCriteria: string[]; // itens da Avaliação de reunião
 }
 
 /** executiva: acesso total (inclusive Tesouraria) · regular: pontuação e membros */
@@ -138,14 +160,15 @@ export interface DB {
   expenses: Expense[];
   settings: Settings[];
   campori: CampActivity[];
+  evaluations: Evaluation[];
   lixeira: TrashItem[];
 }
 
 export type CollectionName = keyof DB;
-export const COLLECTIONS: CollectionName[] = ['units', 'members', 'points', 'charges', 'payments', 'expenses', 'settings', 'campori', 'lixeira'];
+export const COLLECTIONS: CollectionName[] = ['units', 'members', 'points', 'charges', 'payments', 'expenses', 'settings', 'campori', 'evaluations', 'lixeira'];
 /** Coleções financeiras */
 export const FINANCE_COLLECTIONS: CollectionName[] = ['charges', 'payments', 'expenses'];
 /** Coleções que a diretoria regular não pode ler */
 export const EXECUTIVE_ONLY: CollectionName[] = [...FINANCE_COLLECTIONS, 'lixeira', 'members'];
 /** O que a diretoria regular lê: somente o necessário para a Pontuação das Unidades */
-export const REGULAR_COLLECTIONS: CollectionName[] = ['units', 'points', 'settings', 'campori'];
+export const REGULAR_COLLECTIONS: CollectionName[] = ['units', 'points', 'settings', 'campori', 'evaluations'];

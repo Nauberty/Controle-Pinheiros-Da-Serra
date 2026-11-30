@@ -51,4 +51,7 @@ export const normalize = (s: string) =>
 
 export const plural = (n: number, one: string, many: string) => `${n} ${Math.abs(n) === 1 ? one : many}`;
 
-export const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+const ptsFmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+/** pontos com até 2 casas decimais: 54,17 · 10 · -5 */
+export const pts = (n: number) => ptsFmt.format(Math.round((n || 0) * 100) / 100);
+export const signed = (n: number) => (n > 0 ? `+${pts(n)}` : pts(n));

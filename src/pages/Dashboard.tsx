@@ -16,7 +16,7 @@ import {
 import { navigate } from '../lib/router';
 import { ranking } from '../lib/points';
 import { cashSummary, chargeSummary, methodLabel } from '../lib/finance';
-import { dateShort, money, signed } from '../lib/format';
+import { dateShort, money, pts, signed } from '../lib/format';
 import { Bar, Empty, Stat, UnitLogo } from '../components/ui';
 import PointForm from '../components/PointForm';
 import { daysSinceBackup } from '../lib/backup';
@@ -138,7 +138,7 @@ export default function Dashboard({ data }: PageProps) {
                         <UnitLogo unit={r.unit} size={30} />
                         <b style={{ fontWeight: 600 }}>{r.unit.name}</b>
                       </span>
-                      <span className="pts">{r.total} pts</span>
+                      <span className="pts">{pts(r.total)} pts</span>
                     </div>
                     <Bar pct={(Math.max(0, r.total) / max) * 100} color={r.unit.color} />
                   </div>

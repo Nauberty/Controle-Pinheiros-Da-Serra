@@ -34,8 +34,9 @@ service cloud.firestore {
     // Pontuação: toda a diretoria
     match /points/{id}  { allow read, write: if liberado(); }
 
-    // Atividades Campori: toda a diretoria
-    match /campori/{id} { allow read, write: if liberado(); }
+    // Atividades Campori e Avaliações de reunião: toda a diretoria
+    match /campori/{id}     { allow read, write: if liberado(); }
+    match /evaluations/{id} { allow read, write: if liberado(); }
 
     // Membros: somente diretoria executiva
     match /members/{id} { allow read, write: if executiva(); }
@@ -48,7 +49,7 @@ service cloud.firestore {
     // somente a executiva vê, restaura ou apaga definitivamente
     match /lixeira/{id} {
       allow create: if liberado()
-        && (executiva() || request.resource.data.collection in ['points', 'campori']);
+        && (executiva() || request.resource.data.collection in ['points', 'campori', 'evaluations']);
       allow read, update, delete: if executiva();
     }
 
