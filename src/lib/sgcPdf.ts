@@ -1,9 +1,9 @@
 // Leitura da "Ficha de cadastro" + "Ficha médica" exportada do SGC (PDF).
 // Tudo acontece no próprio aparelho: o arquivo não é enviado para nenhum servidor.
 import type { Member } from '../types';
-import { ROLES } from './memberFields';
+import { FIELDS, ROLES } from './memberFields';
 import { normalize } from './format';
-import { maskCep, maskPhone, maskRgOrCertidao } from './documents';
+import { maskCep, maskCertidao, maskPhone, maskRgOrCertidao } from './documents';
 
 type Item = { page: number; x: number; y: number; s: string };
 
@@ -108,17 +108,6 @@ function role(v: string) {
   return ROLE_MAP.find(([k]) => n.startsWith(k))?.[1] ?? (ROLES.find((r) => normalize(r).startsWith(n)) || titleCase(v));
 }
 
-const DISEASES = ['COVID-19', 'Catapora', 'H1N1', 'Meningite', 'Cólera', 'Hepatite', 'Rubéola', 'Dengue', 'Sarampo', 'Pneumonia', 'Tétano', 'Malária', 'Varíola', 'Febre amarela', 'Coqueluche', 'Caxumba', 'Difteria'];
-const CONDITIONS: [string, string][] = [
-  ['Transfusão de sangue', 'Já recebeu transfusão de sangue'],
-  ['Renite', 'Rinite'],
-  ['Bronquite', 'Bronquite'],
-  ['Problemas cardíacos', 'Problemas cardíacos'],
-  ['Diabético', 'Diabetes'],
-  ['Problemas renais', 'Problemas renais'],
-  ['Problemas psicológicos', 'Problemas psicológicos'],
-];
-const DEFICIENCIES = ['Fala', 'Auditiva', 'visual', 'Física', 'Intelectual', 'Psíquica', 'Autismo'];
 
 export interface SgcProfile {
   fileName: string;
@@ -146,9 +135,21 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
   set('age', g('Idade').replace(/\D/g, ''));
   const sexo = normalize(g('Sexo'));
   set('gender', sexo.startsWith('fem') ? 'Feminino' : sexo.startsWith('mas') ? 'Masculino' : '');
-  set('rg', maskRgOrCertidao(g('RG') || g('Certidão de nascimento')));
+  set('rg', maskRgOrCertidao(g('RG')));
+  set('birthCertificate', maskCertidao(g('Certidão de nascimento')));
+  const ec = normalize(g('Estado civil'));
+  set('maritalStatus', ec.startsWith('solt') ? 'Solteiro(a)' : ec.startsWith('casad') ? 'Casado(a)' : ec.startsWith('divor') ? 'Divorciado(a)' : ec.startsWith('viuv') ? 'Viúvo(a)' : ec ? titleCase(g('Estado civil')) : '');
+  set('guardianCpf', g('CPF do responsável') ? cpf(g('CPF do responsável')) : '');
+  set('guardianEmail', g('E-mail do responsável').toLowerCase());
+  set('fatherEmail', g('E-mail do pai').toLowerCase());
+  set('motherEmail', g('E-mail da mãe').toLowerCase());
+  set('churchDistrict', titleCase(g('Distrito')));
+  set('conference', titleCase(g('Campo')));
+  set('region', g('Região'));
+  set('sgcRegisteredAt', g('Cadastrado em'));
   set('cpf', g('CPF') ? cpf(g('CPF')) : '');
   set('phone', maskPhone(g('Celular') || g('Telefone')));
+  if (g('Celular') && g('Telefone')) set('landline', maskPhone(g('Telefone')));
   set('email', g('E-mail').toLowerCase());
   const end = g('Endereço');
   if (end) {
@@ -182,42 +183,17 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
   }
   if (g('Ativo')) d.active = yes(g('Ativo'));
 
-  // ---------- ficha médica ----------
-  set('bloodType', g('Tipo sanguíneo').toUpperCase().replace(/\s/g, ''));
-  set('susCard', g('Carteira SUS'));
-  if (yes(g('Plano'))) set('healthPlan', g('Nome do plano') || 'Sim');
-
-  const conditions: string[] = [];
-  const hadDiseases = DISEASES.filter((x) => yes(g(x)));
-  if (hadDiseases.length) conditions.push('Já teve: ' + hadDiseases.join(', '));
-  for (const [label, text] of CONDITIONS) if (yes(g(label))) conditions.push(text);
-  const defs = DEFICIENCIES.filter((x) => yes(g(x))).map((x) => x.toLowerCase());
-  if (defs.length) conditions.push('Deficiência: ' + defs.join(', '));
-  for (const [label, prefix] of [
-    ['Outros problemas', ''],
-    ['Problemas recente', 'Problema recente: '],
-    ['Ferimento grave recente', 'Ferimento grave recente: '],
-    ['Tipo de fratura recente', 'Fratura recente: '],
-    ['Tempo imobilizado', 'Tempo imobilizado: '],
-    ['Passou por cirurgias', 'Cirurgias: '],
-    ['Motivo de internação', 'Internação: '],
-  ] as const)
-    if (g(label)) conditions.push(prefix + g(label));
-  set('healthConditions', conditions.join('\n'));
-
-  const allergies: string[] = [];
-  if (yes(g('Alergia na pele'))) allergies.push('Alergia na pele');
-  if (yes(g('Alergia alimentar'))) allergies.push('Alergia alimentar');
-  if (yes(g('Alergia a algum medicamento'))) allergies.push('Alergia a medicamento');
-  if (g('Alergias')) allergies.push(g('Alergias'));
-  if (g('Remédios/alergias')) allergies.push('Remédio para alergia: ' + g('Remédios/alergias'));
-  set('allergies', allergies.join('\n'));
-
-  const meds = ['Remédios para cardíacos', 'Remédios para diabetes', 'Remédios para renais', 'Remédios/psicológicos', 'Outros medicamentos', 'Medicamentos recentes']
-    .map((l) => g(l))
-    .filter(Boolean);
-  set('medications', meds.join('\n'));
-  set('notes', g('Observações'));
+  // ---------- ficha médica: cada item do SGC vai para o campo equivalente ----------
+  for (const f of FIELDS) {
+    if (!f.sgc || d[f.key] !== undefined) continue;
+    const raw = g(f.sgc);
+    if (!raw) continue;
+    if (f.type === 'yesno') {
+      const n = normalize(raw);
+      set(f.key, n === 'sim' ? 'Sim' : n === 'nao' ? 'Não' : '');
+    } else if (f.key === 'bloodType') set(f.key, raw.toUpperCase().replace(/\s/g, ''));
+    else set(f.key, raw);
+  }
 
   const sgcId = (file.name.match(/(\d{4,})/) ?? [])[1] ?? '';
   set('sgcId', sgcId);

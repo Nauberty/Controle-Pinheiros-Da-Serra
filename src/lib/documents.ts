@@ -51,6 +51,19 @@ export function maskRgOrCertidao(v: string): string {
     .replace(/^(\d{2})\.(\d{3})\.(\d{3})([\dX])$/, '$1.$2.$3-$4');
 }
 
+/** Matrícula da certidão de nascimento (32 dígitos): 000000 00 00 0000 0 00000 000 0000000 00 */
+export function maskCertidao(v: string): string {
+  const d = v.replace(/\D/g, '').slice(0, 32);
+  const out: string[] = [];
+  let i = 0;
+  for (const g of [6, 2, 2, 4, 1, 5, 3, 7, 2]) {
+    if (i >= d.length) break;
+    out.push(d.slice(i, i + g));
+    i += g;
+  }
+  return out.join(' ');
+}
+
 /** Telefone: (11) 98888-7777 (celular) ou (11) 3333-4444 (fixo). Remove o +55 se vier junto. */
 export function maskPhone(v: string): string {
   let d = v.replace(/\D/g, '');
@@ -75,7 +88,9 @@ export function maskCep(v: string): string {
 /** Aplica a pontuação certa conforme o campo da ficha. */
 export function maskField(key: string, v: string): string {
   if (!v) return v;
-  if (key === 'cpf') return maskCpf(v);
+  if (key === 'cpf' || key === 'guardianCpf') return maskCpf(v);
+  if (key === 'birthCertificate') return maskCertidao(v);
+  if (key === 'landline') return maskPhone(v);
   if (key === 'rg') return maskRgOrCertidao(v);
   if (key === 'zip') return maskCep(v);
   if (key === 'phone' || key === 'guardianPhone' || key === 'fatherPhone' || key === 'motherPhone') return maskPhone(v);

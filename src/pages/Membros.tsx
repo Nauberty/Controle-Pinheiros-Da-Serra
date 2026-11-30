@@ -620,38 +620,8 @@ function SgcImportDialog({
     if (ok) onClose();
   };
 
-  const LABELS: [keyof Member, string][] = [
-    ['role', 'Função'],
-    ['birthDate', 'Nascimento'],
-    ['age', 'Idade'],
-    ['gender', 'Sexo'],
-    ['cpf', 'CPF'],
-    ['rg', 'RG / Certidão'],
-    ['phone', 'Telefone'],
-    ['email', 'E-mail'],
-    ['street', 'Endereço'],
-    ['number', 'Número'],
-    ['district', 'Bairro'],
-    ['city', 'Cidade'],
-    ['state', 'UF'],
-    ['zip', 'CEP'],
-    ['guardian', 'Responsável'],
-    ['guardianPhone', 'Tel. responsável'],
-    ['motherName', 'Mãe'],
-    ['fatherName', 'Pai'],
-    ['church', 'Igreja'],
-    ['baptized', 'Batizado'],
-    ['shirtSize', 'Camiseta'],
-    ['insurance', 'Seguro'],
-    ['bloodType', 'Tipo sanguíneo'],
-    ['susCard', 'Cartão SUS'],
-    ['healthPlan', 'Plano de saúde'],
-    ['healthConditions', 'Condições de saúde'],
-    ['allergies', 'Alergias'],
-    ['medications', 'Medicamentos'],
-    ['notes', 'Observações'],
-    ['sgcId', 'Código SGC'],
-  ];
+  const LABELS: [keyof Member, string][] = [['role', 'Função'], ...FIELDS.map((f) => [f.key, f.label] as [keyof Member, string])];
+
 
   return (
     <Modal

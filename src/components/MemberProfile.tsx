@@ -5,8 +5,10 @@ import type { Data } from '../data/store';
 import { save } from '../data/store';
 import {
   FIELDS,
+  HEALTH_GROUPS,
   ROLES,
   SECTIONS,
+  healthAlerts,
   VACCINES,
   age,
   completeness,
@@ -39,7 +41,8 @@ function toDraft(m?: Member, presetUnit?: string): Draft {
     vaccines: m?.vaccines ?? '',
   };
   for (const f of FIELDS) d[f.key] = (m?.[f.key] as string | undefined) ?? '';
-  for (const k of ['cpf', 'rg', 'zip', 'phone', 'guardianPhone', 'fatherPhone', 'motherPhone'] as const) d[k] = maskField(k, d[k] ?? '');
+  for (const k of ['cpf', 'rg', 'birthCertificate', 'guardianCpf', 'zip', 'phone', 'landline', 'guardianPhone', 'fatherPhone', 'motherPhone'] as const)
+    d[k] = maskField(k, d[k] ?? '');
   return d;
 }
 
@@ -52,6 +55,28 @@ function display(key: string, value: unknown, data: Data): string {
   const f = FIELDS.find((x) => x.key === key);
   if (f?.type === 'date' && value) return dateBR(String(value));
   return String(value ?? '').trim() || '—';
+}
+
+/** Sim / Não (tocar de novo no selecionado deixa em branco). */
+function YesNo({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className={`yn ${value === 'Sim' ? 'is-yes' : ''}`}>
+      <span className="yn-label">{label}</span>
+      <div className="yn-btns">
+        {(['Sim', 'Não'] as const).map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            className={`yn-btn ${value === opt ? (opt === 'Sim' ? 'on-yes' : 'on-no') : ''}`}
+            onClick={() => onChange(value === opt ? '' : opt)}
+            aria-pressed={value === opt}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function changesText(m: Member) {
@@ -92,6 +117,7 @@ export default function MemberProfile(props: {
   const years = age(draft);
   const pct = completeness(draft);
   const vaccines = vaccineList(draft.vaccines);
+  const alerts = healthAlerts(draft);
   const extraRoles = vaccineList(draft.extraRoles);
   const [addingRole, setAddingRole] = useState(false);
   const [customRole, setCustomRole] = useState(false);
@@ -299,9 +325,14 @@ export default function MemberProfile(props: {
                 <UnitLogo unit={unit} size={20} /> {unit.name}
               </span>
             )}
-            <span>· {[roleLabel(draft.role), ...extraRoles].join(' · ')}</span>
+            <span>{unit ? '· ' : ''}{[roleLabel(draft.role), ...extraRoles].join(' · ')}</span>
             {years !== null && <span>· {years} anos</span>}
             {draft.bloodType && <span>· Tipo sanguíneo {draft.bloodType}</span>}
+            {alerts.length > 0 && (
+              <button type="button" className="badge pendente" style={{ border: 0, cursor: 'pointer' }} onClick={() => setTab('saude')}>
+                ⚠ {alerts.length} alerta(s) de saúde
+              </button>
+            )}
           </div>
           <div className="row" style={{ marginTop: 8, maxWidth: 320 }}>
             <span className="tiny" style={{ whiteSpace: 'nowrap' }}>
@@ -457,14 +488,20 @@ export default function MemberProfile(props: {
           {renderField('age')}
           {renderField('birthDate')}
           {renderField('gender')}
+          {renderField('maritalStatus')}
           {renderField('shirtSize')}
           {renderField('cpf')}
           {renderField('rg')}
+          {renderField('birthCertificate')}
           <div className="form-section full">Contato</div>
           {renderField('phone')}
+          {renderField('landline')}
+          <div className="form-section full">Responsável legal</div>
           {renderField('guardian')}
-          {renderField('guardianPhone')}
           {renderField('guardianRelation')}
+          {renderField('guardianPhone')}
+          {renderField('guardianCpf')}
+          {renderField('guardianEmail')}
           {member && (
             <label className="check-row full" style={{ border: '1px solid var(--border)', borderRadius: 10 }}>
               <input type="checkbox" checked={draft.active} onChange={(e) => set('active', e.target.checked)} />
@@ -475,30 +512,61 @@ export default function MemberProfile(props: {
       )}
 
       {tab === 'saude' && (
-        <div className="form-grid">
-          {renderField('bloodType')}
-          {renderField('emergencyContact')}
-          {renderField('healthPlan')}
-          {renderField('susCard')}
-          {renderField('healthConditions')}
-          {renderField('allergies')}
-          {renderField('medications')}
-          <div className="form-section full">Vacinação</div>
-          {renderField('vaccineCardUpToDate')}
-          <div className="full">
-            <div className="small muted" style={{ marginBottom: 8 }}>
-              Marque as vacinas já tomadas ({vaccines.length} de {VACCINES.length}):
-            </div>
-            <div className="vaccine-grid">
-              {[...new Set([...VACCINES, ...vaccines])].map((v) => (
-                <label key={v} className={`vaccine ${vaccines.includes(v) ? 'on' : ''}`}>
-                  <input type="checkbox" checked={vaccines.includes(v)} onChange={() => toggleVaccine(v)} />
-                  {v}
-                </label>
-              ))}
-            </div>
+        <div className="stack medical" style={{ gap: 18 }}>
+          <div className={`health-alerts ${alerts.length ? '' : 'none'}`}>
+            <b>{alerts.length ? '⚠ Alertas de saúde' : '✓ Nenhum alerta de saúde informado'}</b>
+            {alerts.length > 0 && (
+              <div className="chips" style={{ marginTop: 8 }}>
+                {alerts.map((a) => (
+                  <span key={a} className="badge pendente">
+                    {a}
+                  </span>
+                ))}
+                {draft.bloodType && <span className="badge neutral">Tipo sanguíneo {draft.bloodType}</span>}
+              </div>
+            )}
           </div>
-          {renderField('vaccinesOther')}
+          {HEALTH_GROUPS.map((g) => {
+            const fields = FIELDS.filter((f) => f.group === g.id);
+            const yesno = fields.filter((f) => f.type === 'yesno');
+            const others = fields.filter((f) => f.type !== 'yesno' && (!f.dependsOn || draft[f.dependsOn] === 'Sim' || (draft[f.key] ?? '') !== ''));
+            const marked = yesno.filter((f) => draft[f.key] === 'Sim').length;
+            return (
+              <section key={g.id} className="med-group">
+                <div className="med-head">
+                  <h4>{g.title}</h4>
+                  {yesno.length > 0 && <span className="tiny">{marked ? `${marked} marcado(s) como Sim` : g.hint ?? ''}</span>}
+                </div>
+                {yesno.length > 0 && (
+                  <div className="yn-grid">
+                    {yesno.map((f) => (
+                      <YesNo key={f.key} label={f.label} value={draft[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
+                    ))}
+                  </div>
+                )}
+                {(others.length > 0 || g.id === 'vacinacao') && (
+                  <div className="form-grid" style={{ marginTop: yesno.length ? 12 : 0 }}>
+                    {others.map((f) => renderField(f.key))}
+                    {g.id === 'vacinacao' && (
+                      <div className="full">
+                        <div className="small muted" style={{ marginBottom: 8 }}>
+                          Marque as vacinas já tomadas ({vaccines.length} de {VACCINES.length}):
+                        </div>
+                        <div className="vaccine-grid">
+                          {[...new Set([...VACCINES, ...vaccines])].map((v) => (
+                            <label key={v} className={`vaccine ${vaccines.includes(v) ? 'on' : ''}`}>
+                              <input type="checkbox" checked={vaccines.includes(v)} onChange={() => toggleVaccine(v)} />
+                              {v}
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
 

@@ -636,3 +636,21 @@ input[type='date']::-webkit-datetime-edit { padding: 0; }
 .chip-add { border-style: dashed; color: var(--forest-700); }
 @media (max-width: 560px) { .modal-foot > .grow { font-size: 11.5px; line-height: 1.3; } .modal-foot { gap: 8px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); } }
 .field-ok { color: var(--success); font-size: 12.5px; font-weight: 600; }
+
+/* ---------- ficha médica ---------- */
+.health-alerts { padding: 14px 16px; border-radius: 12px; background: var(--danger-bg); border: 1px solid #f2c4be; color: #8e2a1f; }
+.health-alerts.none { background: var(--success-bg); border-color: #b9dcbc; color: var(--success); }
+.med-group { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px 16px; background: #fff; }
+.med-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.med-head h4 { font-size: 13px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--forest-700); }
+.yn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.yn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+.yn.is-yes { border-color: #f2c4be; background: #fff6f4; }
+.yn-label { font-size: 13.5px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.yn-btns { display: flex; gap: 4px; flex: none; }
+.yn-btn { border: 1px solid var(--border-strong); background: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: var(--text-3); }
+.yn-btn.on-yes { background: var(--danger); border-color: var(--danger); color: #fff; }
+.yn-btn.on-no { background: var(--forest-700); border-color: var(--forest-700); color: #fff; }
+@media (max-width: 560px) { .yn-grid { grid-template-columns: minmax(0, 1fr); } .med-group { padding: 12px; } }
+.health-alerts .badge.pendente { background: #fff; border: 1px solid #f2c4be; }
+@media (max-width: 400px) { .modal-foot > .grow { display: none; } }
