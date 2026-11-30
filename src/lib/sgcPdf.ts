@@ -3,6 +3,7 @@
 import type { Member } from '../types';
 import { ROLES } from './memberFields';
 import { normalize } from './format';
+import { maskRgOrCertidao } from './documents';
 
 type Item = { page: number; x: number; y: number; s: string };
 
@@ -145,7 +146,7 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
   set('age', g('Idade').replace(/\D/g, ''));
   const sexo = normalize(g('Sexo'));
   set('gender', sexo.startsWith('fem') ? 'Feminino' : sexo.startsWith('mas') ? 'Masculino' : '');
-  set('rg', g('RG') || g('Certidão de nascimento'));
+  set('rg', maskRgOrCertidao(g('RG') || g('Certidão de nascimento')));
   set('cpf', g('CPF') ? cpf(g('CPF')) : '');
   set('phone', g('Celular') || g('Telefone'));
   set('email', g('E-mail').toLowerCase());

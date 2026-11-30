@@ -19,6 +19,7 @@ import {
 import { chargeBalances, methodLabel } from '../lib/finance';
 import { dateBR, money, uid } from '../lib/format';
 import { resizePhoto } from '../lib/photo';
+import { isValidCpf, maskCpf, maskRgOrCertidao } from '../lib/documents';
 import { Bar, Field, Modal, StatusBadge, UnitLogo, run, toast } from './ui';
 import { PaymentForm } from './FinanceForms';
 
@@ -38,6 +39,8 @@ function toDraft(m?: Member, presetUnit?: string): Draft {
     vaccines: m?.vaccines ?? '',
   };
   for (const f of FIELDS) d[f.key] = (m?.[f.key] as string | undefined) ?? '';
+  if (d.cpf) d.cpf = maskCpf(d.cpf);
+  if (d.rg) d.rg = maskRgOrCertidao(d.rg);
   return d;
 }
 
@@ -215,14 +218,32 @@ export default function MemberProfile(props: {
           <input
             className={`input ${errors[f.key] ? 'invalid' : ''}`}
             type={f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : 'text'}
-            inputMode={f.type === 'tel' ? 'tel' : f.type === 'number' ? 'numeric' : undefined}
+            inputMode={f.type === 'tel' ? 'tel' : f.type === 'number' || f.key === 'cpf' ? 'numeric' : undefined}
             placeholder={f.placeholder}
             value={ageFromBirth ? String(years) : value}
             readOnly={ageFromBirth}
-            onChange={(e) => set(f.key, f.type === 'number' ? e.target.value.replace(/\D/g, '').slice(0, 2) : e.target.value)}
+            onChange={(e) =>
+              set(
+                f.key,
+                f.type === 'number'
+                  ? e.target.value.replace(/\D/g, '').slice(0, 2)
+                  : f.key === 'cpf'
+                    ? maskCpf(e.target.value)
+                    : f.key === 'rg'
+                      ? maskRgOrCertidao(e.target.value)
+                      : e.target.value,
+              )
+            }
           />
         )}
         {errors[f.key] && <small className="field-error">{errors[f.key]}</small>}
+        {f.key === 'cpf' && value.replace(/\D/g, '').length === 11 && (
+          isValidCpf(value) ? (
+            <small className="field-ok">✓ CPF válido</small>
+          ) : (
+            <small className="field-error">CPF inválido — confira os números</small>
+          )
+        )}
       </Field>
     );
   };

@@ -7,6 +7,7 @@ import { money, normalize, uid } from '../lib/format';
 import { downloadCSV } from '../lib/download';
 import { parseCSV, toIsoDate } from '../lib/csv';
 import { readSgcPdf, readXlsx, type SgcProfile } from '../lib/sgcPdf';
+import { maskCpf, maskRgOrCertidao } from '../lib/documents';
 import { FIELDS, ROLES, age, allRoles, completeness, roleLabel, type ProfileKey } from '../lib/memberFields';
 import { Bar, Empty, Field, MemberAvatar, Modal, UnitChip, UnitLogo, confirmDialog, run, toast } from '../components/ui';
 import MemberProfile, { markSynced } from '../components/MemberProfile';
@@ -391,7 +392,7 @@ function ImportDialog({ data, rows, onClose }: { data: PageProps['data']; rows: 
         else if (t === 'role') m.role = ROLES.find((x) => normalize(x).startsWith(normalize(v).slice(0, 6))) ?? v;
         else {
           const f = FIELDS.find((x) => x.key === t);
-          m[t] = f?.type === 'date' ? toIsoDate(v) : v;
+          m[t] = f?.type === 'date' ? toIsoDate(v) : t === 'cpf' ? maskCpf(v) : t === 'rg' ? maskRgOrCertidao(v) : v;
         }
       });
       // dados vindos do SGC: ficha fica "em dia"
