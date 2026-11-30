@@ -3,7 +3,7 @@
 import type { Member } from '../types';
 import { ROLES } from './memberFields';
 import { normalize } from './format';
-import { maskRgOrCertidao } from './documents';
+import { maskCep, maskPhone, maskRgOrCertidao } from './documents';
 
 type Item = { page: number; x: number; y: number; s: string };
 
@@ -148,7 +148,7 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
   set('gender', sexo.startsWith('fem') ? 'Feminino' : sexo.startsWith('mas') ? 'Masculino' : '');
   set('rg', maskRgOrCertidao(g('RG') || g('Certidão de nascimento')));
   set('cpf', g('CPF') ? cpf(g('CPF')) : '');
-  set('phone', g('Celular') || g('Telefone'));
+  set('phone', maskPhone(g('Celular') || g('Telefone')));
   set('email', g('E-mail').toLowerCase());
   const end = g('Endereço');
   if (end) {
@@ -157,7 +157,7 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
     set('number', m ? m[2].trim() : '');
   }
   set('district', titleCase(g('Bairro')));
-  set('zip', g('CEP'));
+  set('zip', maskCep(g('CEP')));
   set('city', titleCase(g('Cidade')));
   const est = g('Estado');
   set('state', est.length === 2 ? est.toUpperCase() : UF[normalize(est)] ?? titleCase(est));
@@ -169,11 +169,11 @@ export async function readSgcPdf(file: File): Promise<SgcProfile> {
   if (g('Batizado')) set('baptized', yes(g('Batizado')) ? 'Sim' : 'Não');
   set('church', titleCase(g('Igreja')));
   set('fatherName', titleCase(g('Nome do pai')));
-  set('fatherPhone', g('Telefone do pai'));
+  set('fatherPhone', maskPhone(g('Telefone do pai')));
   set('motherName', titleCase(g('Nome da mãe')));
-  set('motherPhone', g('Telefone da mãe'));
+  set('motherPhone', maskPhone(g('Telefone da mãe')));
   set('guardian', titleCase(g('Nome do responsável')));
-  set('guardianPhone', g('Telefone do responsável'));
+  set('guardianPhone', maskPhone(g('Telefone do responsável')));
   const seguro = g('Status seguro');
   if (seguro) {
     const fim = [...seguro.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g)].pop();

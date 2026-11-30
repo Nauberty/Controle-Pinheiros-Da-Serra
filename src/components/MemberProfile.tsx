@@ -19,7 +19,7 @@ import {
 import { chargeBalances, methodLabel } from '../lib/finance';
 import { dateBR, money, uid } from '../lib/format';
 import { resizePhoto } from '../lib/photo';
-import { isValidCpf, maskCpf, maskRgOrCertidao } from '../lib/documents';
+import { isValidCpf, maskField } from '../lib/documents';
 import { Bar, Field, Modal, StatusBadge, UnitLogo, run, toast } from './ui';
 import { PaymentForm } from './FinanceForms';
 
@@ -39,8 +39,7 @@ function toDraft(m?: Member, presetUnit?: string): Draft {
     vaccines: m?.vaccines ?? '',
   };
   for (const f of FIELDS) d[f.key] = (m?.[f.key] as string | undefined) ?? '';
-  if (d.cpf) d.cpf = maskCpf(d.cpf);
-  if (d.rg) d.rg = maskRgOrCertidao(d.rg);
+  for (const k of ['cpf', 'rg', 'zip', 'phone', 'guardianPhone', 'fatherPhone', 'motherPhone'] as const) d[k] = maskField(k, d[k] ?? '');
   return d;
 }
 
@@ -218,7 +217,7 @@ export default function MemberProfile(props: {
           <input
             className={`input ${errors[f.key] ? 'invalid' : ''}`}
             type={f.type === 'date' ? 'date' : f.type === 'email' ? 'email' : 'text'}
-            inputMode={f.type === 'tel' ? 'tel' : f.type === 'number' || f.key === 'cpf' ? 'numeric' : undefined}
+            inputMode={f.type === 'tel' ? 'tel' : f.type === 'number' || f.key === 'cpf' || f.key === 'zip' ? 'numeric' : undefined}
             placeholder={f.placeholder}
             value={ageFromBirth ? String(years) : value}
             readOnly={ageFromBirth}
@@ -227,11 +226,7 @@ export default function MemberProfile(props: {
                 f.key,
                 f.type === 'number'
                   ? e.target.value.replace(/\D/g, '').slice(0, 2)
-                  : f.key === 'cpf'
-                    ? maskCpf(e.target.value)
-                    : f.key === 'rg'
-                      ? maskRgOrCertidao(e.target.value)
-                      : e.target.value,
+                  : maskField(f.key, e.target.value),
               )
             }
           />

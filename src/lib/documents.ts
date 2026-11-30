@@ -50,3 +50,34 @@ export function maskRgOrCertidao(v: string): string {
     .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
     .replace(/^(\d{2})\.(\d{3})\.(\d{3})([\dX])$/, '$1.$2.$3-$4');
 }
+
+/** Telefone: (11) 98888-7777 (celular) ou (11) 3333-4444 (fixo). Remove o +55 se vier junto. */
+export function maskPhone(v: string): string {
+  let d = v.replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  d = d.slice(0, 11);
+  if (!d) return '';
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const rest = d.slice(2);
+  if (rest.length <= 4) return `(${ddd}) ${rest}`;
+  // 9 dígitos (celular) → 5-4 · 8 dígitos (fixo) → 4-4
+  const split = rest.length === 9 ? 5 : 4;
+  return `(${ddd}) ${rest.slice(0, split)}-${rest.slice(split)}`;
+}
+
+/** CEP: 00000-000 */
+export function maskCep(v: string): string {
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
+/** Aplica a pontuação certa conforme o campo da ficha. */
+export function maskField(key: string, v: string): string {
+  if (!v) return v;
+  if (key === 'cpf') return maskCpf(v);
+  if (key === 'rg') return maskRgOrCertidao(v);
+  if (key === 'zip') return maskCep(v);
+  if (key === 'phone' || key === 'guardianPhone' || key === 'fatherPhone' || key === 'motherPhone') return maskPhone(v);
+  return v;
+}

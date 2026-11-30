@@ -121,7 +121,7 @@ export const FIELDS: FieldDef[] = [
 
   // Endereço e família
   { key: 'email', label: 'E-mail', section: 'endereco', type: 'email' },
-  { key: 'zip', label: 'CEP', section: 'endereco' },
+  { key: 'zip', label: 'CEP', section: 'endereco', placeholder: '00000-000' },
   { key: 'street', label: 'Logradouro', section: 'endereco', full: true, aliases: ['endereco', 'rua'] },
   { key: 'number', label: 'Número', section: 'endereco', aliases: ['numero', 'nº'] },
   { key: 'district', label: 'Bairro', section: 'endereco' },
